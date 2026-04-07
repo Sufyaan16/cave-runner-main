@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              display: ["Sora", "sans-serif"],
+              body: ["Space Grotesk", "sans-serif"],
+            },
+            colors: {
+              cave: {
+                ink: "#0A111F",
+                panel: "#111A2B",
+                neon: "#21D4FD",
+                lime: "#B7F34A",
+                ember: "#FF8E53",
+              },
+            },
+            boxShadow: {
+              glow: "0 0 0 1px rgba(255,255,255,.08), 0 20px 60px rgba(0,0,0,.45)",
+            },
+          },
+        },
+      };
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Sora:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+    />
+    <link
+      rel="stylesheet"
+      type="text/css"
+      href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css"
+    />
+    <link rel="stylesheet" href="https://use.typekit.net/cxj8zhk.css" />
+    <style type="text/tailwindcss">
+      @layer base {
+        html,
+        body {
+          @apply m-0 h-full overflow-hidden font-body bg-cave-ink text-white;
+          overscroll-behavior: none;
+        }
+      }
+
+      @layer components {
+        #app {
+          @apply fixed inset-0 z-0 block h-full w-full;
+          touch-action: none;
+        }
+
+        #main-menu-buttons {
+          @apply hidden absolute bottom-4 left-1/2 z-20 w-[min(94vw,740px)] -translate-x-1/2 rounded-3xl border border-white/10 bg-cave-panel/70 p-4 backdrop-blur-xl shadow-glow;
+        }
+
+        .menu-intro {
+          @apply mb-4 text-left;
+        }
+
+        .menu-kicker {
+          @apply m-0 text-xs uppercase tracking-[0.26em] text-cave-neon;
+        }
+
+        .menu-intro h1 {
+          @apply m-0 mt-1 font-display text-3xl sm:text-4xl;
+        }
+
+        .menu-intro p {
+          @apply m-0 mt-2 max-w-[56ch] text-sm text-slate-200/90;
+        }
+
+        .btn,
+        .btn-two,
+        .btn-icon-only {
+          @apply inline-flex items-center gap-2 rounded-xl border border-white/10 bg-slate-900/70 px-4 py-3 text-sm font-semibold text-slate-100 transition hover:-translate-y-0.5 hover:border-cave-neon/60 hover:bg-slate-800/90;
+        }
+
+        .btn-two {
+          @apply flex-row-reverse;
+        }
+
+        .btn-icon {
+          @apply inline-flex h-8 w-8 items-center justify-center rounded-lg bg-white/10;
+        }
+
+        .btn-icon-only {
+          @apply h-11 w-11 justify-center p-0 text-cave-lime;
+        }
+
+        .primary-btn {
+          @apply justify-center bg-blue-500 hover:bg-blue-600 text-white border-transparent rounded-md;
+        }
+
+        .ghost-btn {
+          @apply px-3 py-2 text-xs;
+        }
+
+        .modal {
+          @apply hidden fixed inset-0 z-40 bg-black/70 px-4 py-10 backdrop-blur-sm;
+        }
+
+        .modal-body {
+          @apply mx-auto w-[min(92vw,420px)] rounded-2xl border border-white/15 bg-cave-panel/95 p-5 text-white shadow-glow;
+        }
+
+        .form {
+          @apply flex flex-col gap-2;
+        }
+
+        .form-kicker {
+          @apply m-0 text-xs uppercase tracking-[0.24em] text-cave-neon;
+        }
+
+        .form-title {
+          @apply m-0 font-display text-2xl;
+        }
+
+        .form-subtitle {
+          @apply m-0 mb-1 text-sm text-slate-300;
+        }
+
+        .form-label {
+          @apply mt-2 text-left text-xs font-semibold uppercase tracking-wider text-slate-300;
+        }
+
+        input,
+        select {
+          @apply rounded-xl border border-white/15 bg-slate-950/60 px-3 py-3 text-sm text-white outline-none ring-0 transition focus:border-cave-neon;
+        }
+
+        select {
+          @apply max-h-40;
+        }
+
+        .form-switch {
+          @apply mt-2 flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-slate-900/40 p-2 text-xs text-slate-300;
+        }
+
+        .close.icon-close {
+          @apply ml-auto h-9 w-9 justify-center rounded-full border border-white/20 bg-white/5 p-0;
+        }
+
+        .coins-container,
+        .scores-container,
+        .high-score-container,
+        .total-coins-container {
+          @apply hidden absolute right-3 z-20 rounded-xl border border-cave-lime/30 bg-cave-ink/75 px-4 py-2 text-cave-lime shadow-glow;
+        }
+
+        .scores-container,
+        .total-coins-container {
+          @apply top-3;
+        }
+
+        .coins-container,
+        .high-score-container {
+          @apply top-16;
+        }
+
+        .coins-container h3,
+        .scores-container h3,
+        .high-score-container h3,
+        .total-coins-container h3 {
+          @apply m-0 text-sm font-semibold;
+        }
+
+        .pause-button,
+        .home-menu,
+        .auth-button {
+          @apply hidden absolute left-3 z-20;
+        }
+
+        .pause-button,
+        .home-menu {
+          @apply top-3;
+        }
+
+        .auth-button {
+          @apply top-16;
+        }
+
+        #score-board-button {
+          @apply hidden absolute right-3 top-28 z-20;
+        }
+
+        #sign-out-button {
+          @apply hidden absolute left-3 top-28 z-20;
+        }
+
+        #greetings {
+          @apply hidden absolute left-3 top-48 z-20 m-0 rounded-lg border border-white/10 bg-cave-ink/70 px-3 py-2 text-sm;
+        }
+
+        .character-name {
+          @apply absolute bottom-28 left-1/2 z-20 m-0 hidden -translate-x-1/2 font-display text-2xl text-cave-lime;
+        }
+
+        #character-selection-container {
+          @apply hidden;
+        }
+
+        .character-selection-buttons {
+          @apply absolute bottom-4 left-1/2 z-20 flex w-[min(96vw,820px)] -translate-x-1/2 items-center justify-between gap-3 rounded-2xl border border-white/10 bg-cave-panel/75 p-3 backdrop-blur;
+        }
+
+        #character-price-button {
+          @apply hidden;
+        }
+
+        #high-scores-modal .modal-body {
+          @apply w-[min(92vw,560px)];
+        }
+
+        #high-scores-modal h3 {
+          @apply m-0 mb-3 text-center font-display text-xl;
+        }
+
+        #rank-table {
+          @apply w-full overflow-hidden rounded-xl border border-white/10 text-sm;
+        }
+
+        #rank-table th,
+        #rank-table td {
+          @apply border-b border-white/10 px-3 py-2 text-left;
+        }
+
+        #rank-table th {
+          @apply bg-slate-900/70 text-slate-200;
+        }
+
+        #rank-table tr:nth-child(even) {
+          @apply bg-white/[0.03];
+        }
+
+        .about-content,
+        .backup-content {
+          @apply text-left;
+        }
+
+        .about-content p,
+        .backup-content p {
+          @apply text-sm text-slate-300;
+        }
+
+        .loading-container {
+          @apply absolute inset-0 z-50 flex items-center justify-center overflow-hidden;
+          background: radial-gradient(circle at 50% 42%, rgba(17, 26, 43, 0.46), rgba(0, 0, 0, 0.88));
+        }
+
+        .loading-hyperspeed {
+          @apply absolute inset-0 z-0;
+        }
+
+        .loading-content {
+          @apply relative z-10 flex -translate-y-12 flex-col items-center justify-center gap-2 sm:-translate-y-24;
+        }
+
+        .loading-text {
+          @apply text-sm uppercase tracking-[0.22em] text-cave-neon;
+        }
+
+        .loading-percentage {
+          @apply font-display text-5xl font-bold;
+        }
+
+        #loading-bar {
+          @apply h-2 w-[min(86vw,380px)] overflow-hidden rounded-full border border-white/10 bg-slate-900;
+        }
+
+        .disable-touch {
+          @apply hidden absolute inset-0 z-30;
+        }
+
+        .auto-save-loader {
+          @apply hidden absolute bottom-5 right-5 z-30 text-white;
+        }
+
+        #username {
+          @apply capitalize;
+        }
+      }
+
+      @layer utilities {
+        @media (max-width: 640px) {
+          #main-menu-buttons {
+            @apply bottom-3 p-3;
+          }
+
+          .btn,
+          .btn-two {
+            @apply px-3 py-2 text-xs;
+          }
+
+          .btn-icon {
+            @apply h-7 w-7;
+          }
+
+          .character-selection-buttons {
+            @apply gap-2 p-2;
+          }
+
+          .character-name {
+            @apply bottom-24 text-xl;
+          }
+
+          .modal-body {
+            @apply p-4;
+          }
+
+          .scores-container,
+          .total-coins-container {
+            @apply top-2 right-2;
+          }
+
+          .coins-container,
+          .high-score-container {
+            @apply top-14 right-2;
+          }
+
+          #score-board-button {
+            @apply right-2 top-24;
+          }
+
+          #sign-out-button {
+            @apply left-2 top-24;
+          }
+
+          #greetings {
+            @apply left-2 top-40;
+          }
+        }
+      }
+    </style>
+    <title>Cave Runner</title>
+  </head>
+
+  <body>
+    <div class="coins-container">
+      <h3>Coins: <span class="coins-count">0</span></h3>
+    </div>
+    <div class="scores-container">
+      <h3>Scores: <span class="scores-count">0</span></h3>
+    </div>
+
+    <div class="pause-button">
+      <button class="btn-icon-only">
+        <span class="btn-icon"><i class="fa-solid fa-pause"></i></span>
+      </button>
+    </div>
+
+    <div id="game-paused-modal" class="modal">
+      <div class="modal-body" id="">
+        <br />
+        <h1>Game Paused!</h1>
+        <br />
+        <button class="btn" id="resume-button">
+          <span class="btn-icon"><i class="fa-solid fa-refresh"></i></span>
+          Resume</button
+        ><br />
+        <button class="btn" id="quit-button">
+          <span class="btn-icon"><i class="fa-solid fa-times"></i></span>
+          Quit Game</button
+        ><br />
+      </div>
+    </div>
+
+    <div id="game-over-modal" class="modal">
+      <div class="modal-body" id="game-over-modal">
+        <h1>Game Over</h1>
+        <p>Your Scores:<span id="current-score"></span></p>
+        <p>Coins:<span id="current-coins"></span></p>
+        <button class="btn" id="restart-button">
+          <span class="btn-icon"><i class="fa-solid fa-refresh"></i></span>
+          Restart
+        </button>
+        <button class="btn" id="game-over-quit-button">
+          <span class="btn-icon"><i class="fa-solid fa-times"></i></span>
+          Quit Game
+        </button>
+      </div>
+    </div>
+
+    <!-- Main menu buttons  -->
+    <section id="main-menu-buttons">
+      <button id="play-game-button" class="btn">
+        <span class="btn-icon"><i class="fa-solid fa-play"></i></span> Play
+      </button>
+      <button class="btn" id="Characters-selection-button">
+        <span class="btn-icon"><i class="fa-solid fa-users"></i></span>
+        Characters
+      </button>
+      <!-- <button class="btn" id="about-button">
+      <span class="btn-icon"><i class="fa-solid fa-info"></i></span> About
+    </button> -->
+    </section>
+
+    <div class="auth-button">
+      <button class="btn-icon-only">
+        <span class="btn-icon"><i class="fa-solid fa-user-plus"></i></span>
+      </button>
+    </div>
+
+    <button id="sign-out-button" class="btn">
+      <span class="btn-icon"
+        ><i class="fa-solid fa-arrow-right-from-bracket"></i
+      ></span>
+      Sign out
+    </button>
+
+    <h3 id="greetings">Hello, <span id="username"></span> 😉</h3>
+    <button id="score-board-button" class="btn">
+      <span class="btn-icon"><i class="fa-solid fa-crown"></i></span> High
+      Scores
+    </button>
+
+    <!--Character Selection Section -->
+    <div class="home-menu">
+      <button class="btn-icon-only">
+        <span class="btn-icon"><i class="fa-solid fa-home"></i></span>
+      </button>
+    </div>
+    <div id="character-selection-container">
+      <h1 class="character-name">Character Name</h1>
+      <section class="character-selection-buttons">
+        <button class="btn" id="prev-btn">
+          <span class="btn-icon"><i class="fa-solid fa-angles-left"></i></span>
+          Prev
+        </button>
+        <div>
+          <button class="btn" id="select-character-btn">
+            <span class="btn-icon"><i class="fa-solid fa-check"></i></span>
+            <span id="select-button-text">Select</span>
+          </button>
+          <button class="btn" id="character-price-button">
+            <span class="btn-icon"> <i class="fa-solid fa-coins"></i> </span>
+            <span id="character-price-text"> 10,000</span>
+          </button>
+        </div>
+        <button class="btn-two" id="next-btn">
+          Next
+          <span class="btn-icon"><i class="fa-solid fa-angles-right"></i></span>
+        </button>
+      </section>
+    </div>
+
+    <!-- Coins and Highscores section -->
+    <div class="high-score-container">
+      <h3>High Score: <span class="high-score">0</span></h3>
+    </div>
+    <div class="total-coins-container">
+      <h3>Total Coins: <span class="total-coins">0</span></h3>
+    </div>
+
+    <!-- Sign up modal -->
+    <div id="sign-up-modal" class="modal">
+      <div class="modal-body">
+        <div class="form form-auth">
+          <button
+            type="button"
+            class="close icon-close"
+            id="close-signup-form"
+            aria-label="Close sign up form"
+          >
+            <span><i class="fa-solid fa-times"></i></span>
+          </button>
+          <p class="form-kicker">Create Profile</p>
+          <h2 class="form-title">Join the Cave League</h2>
+          <p class="form-subtitle">
+            Save coins, unlock characters, and compete with players worldwide.
+          </p>
+
+          <label class="form-label" for="signup-username-text">Username</label>
+          <input
+            id="signup-username-text"
+            type="text"
+            value=""
+            placeholder="runner_legend"
+            autocomplete="username"
+          />
+
+          <label class="form-label" for="signup-password-text">Password</label>
+          <input
+            id="signup-password-text"
+            type="password"
+            value=""
+            placeholder="At least 5 characters"
+            autocomplete="new-password"
+          />
+
+          <label class="form-label" for="signup-repeat-password-text"
+            >Repeat password</label
+          >
+          <input
+            id="signup-repeat-password-text"
+            type="password"
+            value=""
+            placeholder="Re-enter password"
+            autocomplete="new-password"
+          />
+
+          <label class="form-label" for="country">Rep your country</label>
+          <select id="country" name="country">
+            <option value="" selected disabled>Select your country</option>
+          </select>
+
+          <div class="form-switch">
+            <span>Already have an account?</span>
+            <button id="sign-in-button" class="btn ghost-btn">
+              <span class="btn-icon"
+                ><i class="fa-solid fa-arrow-right-to-bracket"></i
+              ></span>
+              Sign in
+            </button>
+          </div>
+
+          <button id="register-button" class="btn primary-btn">
+            Create Account
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sign in modal -->
+    <div id="sign-in-modal" class="modal">
+      <div class="modal-body">
+        <div class="form form-auth">
+          <button
+            type="button"
+            id="close-signin-form"
+            class="close icon-close"
+            aria-label="Close sign in form"
+          >
+            <span><i class="fa-solid fa-times"></i></span>
+          </button>
+          <p class="form-kicker">Welcome Back</p>
+          <h2 class="form-title">Sign In</h2>
+          <p class="form-subtitle">
+            Pick up where you left off and keep your streak alive.
+          </p>
+
+          <label class="form-label" for="signin-username-text">Username</label>
+          <input
+            id="signin-username-text"
+            type="text"
+            value=""
+            placeholder="Your username"
+            autocomplete="username"
+          />
+
+          <label class="form-label" for="signin-password-text">Password</label>
+          <input
+            id="signin-password-text"
+            type="password"
+            value=""
+            placeholder="Your password"
+            autocomplete="current-password"
+          />
+
+          <div class="form-switch">
+            <span>Don't have an account?</span>
+            <button id="sign-up-button" class="btn ghost-btn">
+              <span class="btn-icon"
+                ><i class="fa-solid fa-user-plus"></i
+              ></span>
+              Sign up
+            </button>
+          </div>
+
+          <button id="login-button" class="btn primary-btn">Login</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- high-scores modal -->
+    <div id="high-scores-modal" class="modal">
+      <div class="modal-body">
+        <h2 class="close" id="close-highscores-modal">
+          <span><i class="fa-solid fa-times"></i></span>
+        </h2>
+        <h3>Top 10 Runners</h3>
+        <div id="highscores-loader" class="hidden flex-col items-center gap-2 py-6 text-slate-200">
+          <i class="fas fa-spinner fa-spin text-2xl text-cave-neon"></i>
+          <p class="m-0 text-sm">Loading scores...</p>
+        </div>
+        <table id="rank-table">
+          <tr>
+            <th>Rank</th>
+            <th>Name</th>
+            <th>Scores</th>
+            <th>Country</th>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- About game modal -->
+    <div id="about-modal" class="modal">
+      <div class="modal-body">
+        <div class="about-content">
+          <h2>About Cave Runner</h2>
+          <p>
+            Cave Runner is an endless runner built with Three.js, Vite, Netlify
+            Functions, and TiDB Cloud.
+          </p>
+          <p>
+            It is my sumbision for the
+            <a href="https://hashnode.com/n/planetscalehackathon"
+              >PlanetScale Hackathon on Hashnode</a
+            >
+          </p>
+          <p>
+            Code is freely available on
+            <a href="https://github.com/tope-olajide/cave-runner">GitHub</a>
+          </p>
+          <button class="btn" id="close-about-btn">
+            <span class="btn-icon"><i class="fa-solid fa-times"></i></span>
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Backup game options modal -->
+    <div id="backup-modal" class="modal">
+      <div class="modal-body">
+        <div class="backup-content">
+          <h2>Game Data Conflicts</h2>
+          <p>
+            We observed that your backed up game data is not the same as the
+            data on your device.
+          </p>
+          <p>What do you want to do?</p>
+          <button class="btn" id="restore-online-backup-btn">
+            Restore my online backup and overwrite my local data.
+          </button>
+          <button class="btn" id="overwrite-online-backup-btn">
+            Overwrite my online backup with the game data saved on this device
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading game container -->
+    <div class="loading-container">
+      <div id="loading-hyperspeed" class="loading-hyperspeed" aria-hidden="true"></div>
+      <div class="loading-content">
+        <label class="loading-text" for="loading-bar">loading</label>
+        <span class="loading-percentage">0%</span>
+        <progress id="loading-bar" value="0" max="100"></progress>
+      </div>
+    </div>
+    <div class="disable-touch"></div>
+    <div class="auto-save-loader fa-2x">
+      <i class="fas fa-spinner fa-spin"></i>
+    </div>
+
+    <!-- Game's canvas -->
+    <canvas id="app"> </canvas>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
