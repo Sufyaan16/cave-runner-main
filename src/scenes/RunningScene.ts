@@ -4,16 +4,14 @@ import {
   Box3, Group, BoxGeometry, MeshPhongMaterial, Mesh, Vector3,
 } from 'three';
 
-import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader';
 import Toastify from 'toastify-js';
 import TWEEN, { Tween } from '@tweenjs/tween.js';
 import allCharacters from '../allCharacters';
+import { loadFbx, loadFbxClone } from '../assetCache';
 
 import { IallGameCharacters } from '../types';
 
 export default class RunningScene extends Scene {
-  private fbxLoader = new FBXLoader();
-
   private woodenCave = new Object3D();
 
   private player = new Object3D();
@@ -140,7 +138,92 @@ export default class RunningScene extends Scene {
 
   private activePlayerIndex = 0;
 
+  private frameCounter = 0;
+
+  private readonly collisionCheckInterval = 2;
+
+  private scoresCountEl: HTMLInputElement | null = null;
+
+  private coinsCountEl: HTMLInputElement | null = null;
+
+  private scoresContainerEl: HTMLInputElement | null = null;
+
+  private coinsContainerEl: HTMLInputElement | null = null;
+
+  private pauseButtonEl: HTMLInputElement | null = null;
+
+  private gamePausedModalEl: HTMLInputElement | null = null;
+
+  private gameOverModalEl: HTMLInputElement | null = null;
+
+  private currentScoreEl: HTMLInputElement | null = null;
+
+  private currentCoinsEl: HTMLInputElement | null = null;
+
+  private disableTouchEl: HTMLInputElement | null = null;
+
+  private autoSaveLoaderEl: HTMLInputElement | null = null;
+
+  private lastRenderedScore = -1;
+
+  private lastRenderedCoins = -1;
+
+  private totalCoinsCache = 0;
+
+  private highScoreCache = 0;
+
+  private initDomRefs() {
+    if (!this.scoresCountEl) {
+      this.scoresCountEl = document.querySelector('.scores-count') as HTMLInputElement | null;
+    }
+    if (!this.coinsCountEl) {
+      this.coinsCountEl = document.querySelector('.coins-count') as HTMLInputElement | null;
+    }
+    if (!this.scoresContainerEl) {
+      this.scoresContainerEl = document.querySelector('.scores-container') as HTMLInputElement | null;
+    }
+    if (!this.coinsContainerEl) {
+      this.coinsContainerEl = document.querySelector('.coins-container') as HTMLInputElement | null;
+    }
+    if (!this.pauseButtonEl) {
+      this.pauseButtonEl = document.querySelector('.pause-button') as HTMLInputElement | null;
+    }
+    if (!this.gamePausedModalEl) {
+      this.gamePausedModalEl = document.getElementById('game-paused-modal') as HTMLInputElement | null;
+    }
+    if (!this.gameOverModalEl) {
+      this.gameOverModalEl = document.getElementById('game-over-modal') as HTMLInputElement | null;
+    }
+    if (!this.currentScoreEl) {
+      this.currentScoreEl = document.querySelector('#current-score') as HTMLInputElement | null;
+    }
+    if (!this.currentCoinsEl) {
+      this.currentCoinsEl = document.querySelector('#current-coins') as HTMLInputElement | null;
+    }
+    if (!this.disableTouchEl) {
+      this.disableTouchEl = document.querySelector('.disable-touch') as HTMLInputElement | null;
+    }
+    if (!this.autoSaveLoaderEl) {
+      this.autoSaveLoaderEl = document.querySelector('.auto-save-loader') as HTMLInputElement | null;
+    }
+  }
+
+  private updateScoresUi() {
+    if (this.scoresCountEl && this.lastRenderedScore !== this.scores) {
+      this.scoresCountEl.innerHTML = this.scores.toString();
+      this.lastRenderedScore = this.scores;
+    }
+  }
+
+  private updateCoinsUi() {
+    if (this.coinsCountEl && this.lastRenderedCoins !== this.coins) {
+      this.coinsCountEl.innerHTML = `${this.coins}`;
+      this.lastRenderedCoins = this.coins;
+    }
+  }
+
   async load() {
+    this.initDomRefs();
     const ambient = new AmbientLight(0xFFFFFF, 2.5);
     this.add(ambient);
 
@@ -149,7 +232,7 @@ export default class RunningScene extends Scene {
     light.position.set(0, 40, -10);
     this.add(light);
 
-    this.woodenCave = await this.fbxLoader.loadAsync('./assets/models/wooden-cave.fbx');
+    this.woodenCave = await loadFbxClone('./assets/models/wooden-cave.fbx');
     this.woodenCave.position.set(0, 0, -500);
     this.woodenCave.scale.set(0.055, 0.055, 0.055);
     this.add(this.woodenCave);
@@ -162,9 +245,9 @@ export default class RunningScene extends Scene {
     this.woodenCaveClone.position.z = this.woodenCave.position.z + this.caveSize;
     this.add(this.woodenCaveClone);
 
-    this.barrelObject = await this.fbxLoader.loadAsync('../../assets/models/barrel.fbx');
-    this.boxObject = await this.fbxLoader.loadAsync('../../assets/models/box.fbx');
-    this.spikeObject = await this.fbxLoader.loadAsync('../../assets/models/spike.fbx');
+    this.barrelObject = await loadFbx('../../assets/models/barrel.fbx');
+    this.boxObject = await loadFbx('../../assets/models/box.fbx');
+    this.spikeObject = await loadFbx('../../assets/models/spike.fbx');
     (document.querySelector('.loading-percentage') as HTMLInputElement).innerHTML = '10%';
     (document.querySelector('#loading-bar') as HTMLProgressElement).value = 10;
     this.createLeftJumpObstacle();
@@ -189,7 +272,7 @@ export default class RunningScene extends Scene {
 
     this.createRightSlideObstacle();
 
-    this.coinObject = await this.fbxLoader.loadAsync('../../assets/models/coin.fbx');
+    this.coinObject = await loadFbx('../../assets/models/coin.fbx');
     this.coinObject.rotation.set(90 * (Math.PI / 180), 0, 150 * (Math.PI / 180));
     (document.querySelector('.loading-percentage') as HTMLInputElement).innerHTML = '12%';
     (document.querySelector('#loading-bar') as HTMLProgressElement).value = 12;
@@ -229,81 +312,81 @@ export default class RunningScene extends Scene {
 
     this.allGameCharacters = (JSON.parse(localStorage.getItem('allGameCharacters')!));
 
-    this.xbot = await this.fbxLoader.loadAsync(this.allGameCharacters[0].model);
+    this.xbot = await loadFbxClone(this.allGameCharacters[0].model);
 
     (document.querySelector('.loading-percentage') as HTMLInputElement).innerHTML = '13%';
     (document.querySelector('#loading-bar') as HTMLProgressElement).value = 13;
 
-    this.xbotRunningAnimation = await this.fbxLoader.loadAsync(this.allGameCharacters[0]
+    this.xbotRunningAnimation = await loadFbx(this.allGameCharacters[0]
       .runAnimation);
 
     (document.querySelector('.loading-percentage') as HTMLInputElement).innerHTML = '14%';
     (document.querySelector('#loading-bar') as HTMLProgressElement).value = 14;
 
-    this.xbotJumpingAnimation = await this.fbxLoader.loadAsync(this.allGameCharacters[0]
+    this.xbotJumpingAnimation = await loadFbx(this.allGameCharacters[0]
       .jumpAnimation);
 
     (document.querySelector('.loading-percentage') as HTMLInputElement).innerHTML = '15%';
     (document.querySelector('#loading-bar') as HTMLProgressElement).value = 15;
 
-    this.xbotSlidingAnimation = await this.fbxLoader.loadAsync(this.allGameCharacters[0]
+    this.xbotSlidingAnimation = await loadFbx(this.allGameCharacters[0]
       .slideAnimation);
 
     (document.querySelector('.loading-percentage') as HTMLInputElement).innerHTML = '16%';
     (document.querySelector('#loading-bar') as HTMLProgressElement).value = 16;
 
-    this.xbotStumbleAnimation = await this.fbxLoader.loadAsync(this.allGameCharacters[0]
+    this.xbotStumbleAnimation = await loadFbx(this.allGameCharacters[0]
       .stumbleAnimation);
     this.xbotSlidingAnimation.animations[0].tracks.shift();
 
     (document.querySelector('.loading-percentage') as HTMLInputElement).innerHTML = '17%';
     (document.querySelector('#loading-bar') as HTMLProgressElement).value = 17;
 
-    this.jolleen = await this.fbxLoader.loadAsync(this.allGameCharacters[1].model);
-    this.jolleenRunningAnimation = await this.fbxLoader.loadAsync(this.allGameCharacters[1]
+    this.jolleen = await loadFbxClone(this.allGameCharacters[1].model);
+    this.jolleenRunningAnimation = await loadFbx(this.allGameCharacters[1]
       .runAnimation);
 
     (document.querySelector('.loading-percentage') as HTMLInputElement).innerHTML = '18%';
     (document.querySelector('#loading-bar') as HTMLProgressElement).value = 18;
 
-    this.jolleenJumpingAnimation = await this.fbxLoader.loadAsync(this.allGameCharacters[1]
+    this.jolleenJumpingAnimation = await loadFbx(this.allGameCharacters[1]
       .jumpAnimation);
 
     (document.querySelector('.loading-percentage') as HTMLInputElement).innerHTML = '19%';
     (document.querySelector('#loading-bar') as HTMLProgressElement).value = 19;
 
-    this.jolleenSlidingAnimation = await this.fbxLoader.loadAsync(this.allGameCharacters[1]
+    this.jolleenSlidingAnimation = await loadFbx(this.allGameCharacters[1]
       .slideAnimation);
 
     (document.querySelector('.loading-percentage') as HTMLInputElement).innerHTML = '20%';
     (document.querySelector('#loading-bar') as HTMLProgressElement).value = 20;
 
-    this.jolleenStumbleAnimation = await this.fbxLoader.loadAsync(this.allGameCharacters[1]
+    this.jolleenStumbleAnimation = await loadFbx(this.allGameCharacters[1]
       .stumbleAnimation);
     this.jolleenSlidingAnimation.animations[0].tracks.shift();
 
     (document.querySelector('.loading-percentage') as HTMLInputElement).innerHTML = '21%';
     (document.querySelector('#loading-bar') as HTMLProgressElement).value = 21;
 
-    this.peasantGirl = await this.fbxLoader.loadAsync(this.allGameCharacters[2].model);
-    this.peasantGirlRunningAnimation = await this.fbxLoader.loadAsync(this.allGameCharacters[2]
+    this.peasantGirl = await loadFbxClone(this.allGameCharacters[2].model);
+    this.peasantGirlRunningAnimation = await loadFbx(this.allGameCharacters[2]
       .runAnimation);
     (document.querySelector('.loading-percentage') as HTMLInputElement).innerHTML = '22%';
     (document.querySelector('#loading-bar') as HTMLProgressElement).value = 22;
 
-    this.peasantGirlJumpingAnimation = await this.fbxLoader.loadAsync(this.allGameCharacters[2]
+    this.peasantGirlJumpingAnimation = await loadFbx(this.allGameCharacters[2]
       .jumpAnimation);
 
     (document.querySelector('.loading-percentage') as HTMLInputElement).innerHTML = '23%';
     (document.querySelector('#loading-bar') as HTMLProgressElement).value = 23;
 
-    this.peasantGirlSlidingAnimation = await this.fbxLoader.loadAsync(this.allGameCharacters[2]
+    this.peasantGirlSlidingAnimation = await loadFbx(this.allGameCharacters[2]
       .slideAnimation);
 
     (document.querySelector('.loading-percentage') as HTMLInputElement).innerHTML = '24%';
     (document.querySelector('#loading-bar') as HTMLProgressElement).value = 24;
 
-    this.peasantGirlStumbleAnimation = await this.fbxLoader.loadAsync(this.allGameCharacters[2]
+    this.peasantGirlStumbleAnimation = await loadFbx(this.allGameCharacters[2]
       .stumbleAnimation);
     this.peasantGirlSlidingAnimation.animations[0].tracks.shift();
     (document.querySelector('.loading-percentage') as HTMLInputElement).innerHTML = '25%';
@@ -365,6 +448,11 @@ export default class RunningScene extends Scene {
   }
 
   initialize() {
+    this.initDomRefs();
+    this.totalCoinsCache = Number(localStorage.getItem('total-coins') || 0);
+    this.highScoreCache = Number(localStorage.getItem('high-score') || 0);
+    this.lastRenderedScore = -1;
+    this.lastRenderedCoins = -1;
     this.allGameCharacters = (JSON.parse(localStorage.getItem('allGameCharacters')!));
 
     this.activePlayerIndex = this.allGameCharacters
@@ -401,15 +489,20 @@ export default class RunningScene extends Scene {
     const stumblingAnimationObject = this.stumbleAnimationsContainer[this.activePlayerIndex];
     this.stumbleAnimation = this.animationMixer.clipAction(stumblingAnimationObject.animations[0]);
 
-    (document.querySelector('.scores-container') as HTMLInputElement).style.display = 'block';
+    if (this.scoresContainerEl) {
+      this.scoresContainerEl.style.display = 'block';
+    }
 
-    (document.querySelector('.coins-container') as HTMLInputElement).style.display = 'block';
+    if (this.coinsContainerEl) {
+      this.coinsContainerEl.style.display = 'block';
+    }
 
-    (document.querySelector('.pause-button') as HTMLInputElement).style.display = 'block';
-
-    (document.querySelector('.pause-button') as HTMLInputElement).onclick = () => {
-      this.pauseAndResumeGame();
-    };
+    if (this.pauseButtonEl) {
+      this.pauseButtonEl.style.display = 'block';
+      this.pauseButtonEl.onclick = () => {
+        this.pauseAndResumeGame();
+      };
+    }
 
     (document.getElementById('resume-button') as HTMLInputElement).onclick = () => {
       this.pauseAndResumeGame();
@@ -454,12 +547,16 @@ export default class RunningScene extends Scene {
 
     this.playerBoxCollider.setFromObject(this.playerBox);
 
-    this.detectCollisionWithCoins();
-
-    this.detectCollisionWithObstacles();
+    if (!this.isGamePaused && !this.isGameOver) {
+      this.frameCounter += 1;
+      if (this.frameCounter % this.collisionCheckInterval === 0) {
+        this.detectCollisionWithCoins();
+        this.detectCollisionWithObstacles();
+      }
+    }
 
     this.scores += Math.round(this.speed * this.delta);
-    (document.querySelector('.scores-count') as HTMLInputElement).innerHTML = this.scores.toString();
+    this.updateScoresUi();
 
     if (this.isPlayerHeadStart) {
       this.spawnObstacle();
@@ -472,7 +569,9 @@ export default class RunningScene extends Scene {
   }
 
   hide() {
-    (document.querySelector('.disable-touch') as HTMLInputElement).style.display = 'none';
+    if (this.disableTouchEl) {
+      this.disableTouchEl.style.display = 'none';
+    }
 
     this.isGameOver = false;
 
@@ -480,13 +579,21 @@ export default class RunningScene extends Scene {
 
     this.scores = 0;
 
-    (document.getElementById('game-paused-modal') as HTMLInputElement).style.display = 'none';
+    if (this.gamePausedModalEl) {
+      this.gamePausedModalEl.style.display = 'none';
+    }
 
-    (document.querySelector('.scores-container') as HTMLInputElement).style.display = 'none';
+    if (this.scoresContainerEl) {
+      this.scoresContainerEl.style.display = 'none';
+    }
 
-    (document.querySelector('.coins-container') as HTMLInputElement).style.display = 'none';
+    if (this.coinsContainerEl) {
+      this.coinsContainerEl.style.display = 'none';
+    }
 
-    (document.querySelector('.pause-button') as HTMLInputElement).style.display = 'none';
+    if (this.pauseButtonEl) {
+      this.pauseButtonEl.style.display = 'none';
+    }
 
     this.visible = false;
 
@@ -503,12 +610,20 @@ export default class RunningScene extends Scene {
   private gameOver() {
     this.isGameOver = true;
     this.speed = 0;
-    (document.querySelector('.pause-button') as HTMLInputElement).style.display = 'none';
+    if (this.pauseButtonEl) {
+      this.pauseButtonEl.style.display = 'none';
+    }
     setTimeout(() => {
       this.clock.stop();
-      (document.getElementById('game-over-modal') as HTMLInputElement).style.display = 'block';
-      (document.querySelector('#current-score') as HTMLInputElement).innerHTML = this.scores.toString();
-      (document.querySelector('#current-coins') as HTMLInputElement).innerHTML = this.coins.toString();
+      if (this.gameOverModalEl) {
+        this.gameOverModalEl.style.display = 'block';
+      }
+      if (this.currentScoreEl) {
+        this.currentScoreEl.innerHTML = this.scores.toString();
+      }
+      if (this.currentCoinsEl) {
+        this.currentCoinsEl.innerHTML = this.coins.toString();
+      }
 
       this.stumbleAnimation.reset();
       this.player.rotation.x = (90 * (Math.PI / 180));
@@ -522,13 +637,17 @@ export default class RunningScene extends Scene {
     this.currentObstacleOne.position.z -= 5;
     this.currentObstacleTwo.position.z -= 5;
     this.isPlayerHeadStart = false;
-    (document.querySelector('.disable-touch') as HTMLInputElement).style.display = 'block';
+    if (this.disableTouchEl) {
+      this.disableTouchEl.style.display = 'block';
+    }
     this.saveCoins();
     this.saveHighScore();
   }
 
   private restartGame() {
-    (document.getElementById('game-over-modal') as HTMLInputElement).style.display = 'none';
+    if (this.gameOverModalEl) {
+      this.gameOverModalEl.style.display = 'none';
+    }
     this.currentObstacleOne.position.z = -1200;
     this.currentObstacleTwo.position.z = -1500;
     this.activeCoinsGroup.position.z = -1800;
@@ -536,29 +655,43 @@ export default class RunningScene extends Scene {
     this.speed = 220;
     this.coins = 0;
     this.scores = 0;
-    (document.querySelector('.coins-count') as HTMLInputElement).innerHTML = '0';
+    this.updateCoinsUi();
     this.runningAnimation.reset();
     this.currentAnimation.crossFadeTo(this.runningAnimation, 0, false).play();
     this.player.rotation.x = 0;
     this.isGameOver = false;
     this.isGamePaused = false;
     this.currentAnimation = this.runningAnimation;
-    (document.querySelector('.pause-button') as HTMLInputElement).style.display = 'block';
+    if (this.pauseButtonEl) {
+      this.pauseButtonEl.style.display = 'block';
+    }
     this.player.position.x = 0;
     setTimeout(() => {
       this.isPlayerHeadStart = true;
     }, 3000);
-    (document.querySelector('.disable-touch') as HTMLInputElement).style.display = 'none';
+    if (this.disableTouchEl) {
+      this.disableTouchEl.style.display = 'none';
+    }
   }
 
   private detectCollisionWithObstacles() {
+    if (!this.currentObstacleOne.visible && !this.currentObstacleTwo.visible) {
+      return;
+    }
+
     for (let i = 0; i < this.currentObstacleOne.children.length; i += 1) {
-      this.obstacleBox.setFromObject(this.currentObstacleOne.children[i]);
-      if (this.playerBoxCollider.intersectsBox(this.obstacleBox)) {
-        this.gameOver();
+      if (this.currentObstacleOne.visible) {
+        this.obstacleBox.setFromObject(this.currentObstacleOne.children[i]);
+        if (this.playerBoxCollider.intersectsBox(this.obstacleBox)) {
+          this.gameOver();
+        }
       }
     }
     for (let i = 0; i < this.currentObstacleTwo.children.length; i += 1) {
+      if (!this.currentObstacleTwo.visible) {
+        break;
+      }
+
       this.obstacleBox2.setFromObject(this.currentObstacleTwo.children[i]);
 
       if (this.playerBoxCollider.intersectsBox(this.obstacleBox2)) {
@@ -695,6 +828,10 @@ export default class RunningScene extends Scene {
   }
 
   private detectCollisionWithCoins() {
+    if (!this.activeCoinsGroup.visible) {
+      return;
+    }
+
     for (let i = 0; i < this.activeCoinsGroup.children.length; i += 1) {
       this.coinBox.setFromObject(this.activeCoinsGroup.children[i]);
       if (this.playerBoxCollider.intersectsBox(this.coinBox)) {
@@ -703,7 +840,7 @@ export default class RunningScene extends Scene {
         if (!this.isGamePaused && !this.isGameOver) {
           this.coins += 1;
         }
-        (document.querySelector('.coins-count') as HTMLInputElement).innerHTML = `${this.coins}`;
+        this.updateCoinsUi();
         setTimeout(() => {
           this.activeCoinsGroup.children[i].position.z -= 70;
         }, 100);
@@ -737,11 +874,15 @@ export default class RunningScene extends Scene {
   private pauseAndResumeGame() {
     if (!this.isGamePaused) {
       this.clock.stop();
-      (document.getElementById('game-paused-modal') as HTMLInputElement).style.display = 'block';
+      if (this.gamePausedModalEl) {
+        this.gamePausedModalEl.style.display = 'block';
+      }
       this.isGamePaused = true;
     } else {
       this.clock.start();
-      (document.getElementById('game-paused-modal') as HTMLInputElement).style.display = 'none';
+      if (this.gamePausedModalEl) {
+        this.gamePausedModalEl.style.display = 'none';
+      }
       this.isGamePaused = false;
     }
     this.saveCoins();
@@ -749,13 +890,15 @@ export default class RunningScene extends Scene {
   }
 
   private async saveHighScore() {
-    const highScore = localStorage.getItem('high-score') || 0;
-    if (Number(this.scores) > Number(highScore)) {
-      localStorage.setItem('high-score', this.scores.toString());
+    if (Number(this.scores) > this.highScoreCache) {
+      this.highScoreCache = Number(this.scores);
+      localStorage.setItem('high-score', this.highScoreCache.toString());
       const token = localStorage.getItem('token');
       if (token) {
         try {
-          (document.querySelector('.auto-save-loader') as HTMLInputElement).style.display = 'block';
+          if (this.autoSaveLoaderEl) {
+            this.autoSaveLoaderEl.style.display = 'block';
+          }
           const response = await fetch('/.netlify/functions/save-highscore', {
             method: 'POST',
             headers: {
@@ -764,25 +907,30 @@ export default class RunningScene extends Scene {
             },
             body: JSON.stringify({ scores: this.scores }),
           });
-          (document.querySelector('.auto-save-loader') as HTMLInputElement).style.display = 'none';
+          if (this.autoSaveLoaderEl) {
+            this.autoSaveLoaderEl.style.display = 'none';
+          }
           if (response.status === 401) {
             localStorage.removeItem('token');
           }
         } catch (error) {
-          (document.querySelector('.auto-save-loader') as HTMLInputElement).style.display = 'none';
+          if (this.autoSaveLoaderEl) {
+            this.autoSaveLoaderEl.style.display = 'none';
+          }
         }
       }
     }
   }
 
   private async saveCoins() {
-    const prevTotalCoins = localStorage.getItem('total-coins') || 0;
-    const totalCoins = Number(prevTotalCoins) + this.coins;
-    localStorage.setItem('total-coins', totalCoins.toString());
+    this.totalCoinsCache += this.coins;
+    localStorage.setItem('total-coins', this.totalCoinsCache.toString());
 
     const token = localStorage.getItem('token');
     if (token) {
-      (document.querySelector('.auto-save-loader') as HTMLInputElement).style.display = 'block';
+      if (this.autoSaveLoaderEl) {
+        this.autoSaveLoaderEl.style.display = 'block';
+      }
       try {
         const response = await fetch('/.netlify/functions/save-coins', {
           method: 'POST',
@@ -790,9 +938,11 @@ export default class RunningScene extends Scene {
             'Content-Type': 'application/json',
             authorization: token,
           },
-          body: JSON.stringify({ coins: totalCoins }),
+          body: JSON.stringify({ coins: this.totalCoinsCache }),
         });
-        (document.querySelector('.auto-save-loader') as HTMLInputElement).style.display = 'none';
+        if (this.autoSaveLoaderEl) {
+          this.autoSaveLoaderEl.style.display = 'none';
+        }
         if (response.status === 401) {
           Toastify({
             text: 'Your session has expired. Please relogin',
@@ -805,7 +955,9 @@ export default class RunningScene extends Scene {
           localStorage.removeItem('token');
         }
       } catch (error) {
-        (document.querySelector('.auto-save-loader') as HTMLInputElement).style.display = 'none';
+        if (this.autoSaveLoaderEl) {
+          this.autoSaveLoaderEl.style.display = 'none';
+        }
       }
     }
   }

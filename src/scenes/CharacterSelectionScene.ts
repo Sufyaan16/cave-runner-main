@@ -2,7 +2,7 @@ import {
   Scene, DirectionalLight, AmbientLight, Object3D, AnimationMixer, AnimationAction, Clock,
 } from 'three';
 
-import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader';
+import { loadFbx, loadFbxClone } from '../assetCache';
 
 import Toastify from 'toastify-js';
 
@@ -11,8 +11,6 @@ import allCharacters from '../allCharacters';
 import { IallGameCharacters } from '../types';
 
 export default class CharacterSelectionScene extends Scene {
-  private fbxLoader = new FBXLoader();
-
   private woodenCave = new Object3D();
 
   private allGameCharacters: IallGameCharacters[] = [];
@@ -47,10 +45,124 @@ export default class CharacterSelectionScene extends Scene {
 
   private activeIndexNumber = 0;
 
+  private totalCoinsContainerEl: HTMLInputElement | null = null;
+
+  private characterSelectionContainerEl: HTMLInputElement | null = null;
+
+  private homeMenuEl: HTMLInputElement | null = null;
+
+  private pauseButtonEl: HTMLInputElement | null = null;
+
+  private characterNameEl: HTMLInputElement | null = null;
+
+  private selectCharacterBtnEl: HTMLInputElement | null = null;
+
+  private characterPriceBtnEl: HTMLInputElement | null = null;
+
+  private characterPriceTextEl: HTMLInputElement | null = null;
+
+  private selectButtonTextEl: HTMLInputElement | null = null;
+
+  private totalCoinsValueEl: HTMLInputElement | null = null;
+
+  private autoSaveLoaderEl: HTMLInputElement | null = null;
+
+  private lastUiKey = '';
+
+  private totalCoinsCache = 0;
+
+  private initDomRefs() {
+    if (!this.totalCoinsContainerEl) {
+      this.totalCoinsContainerEl = document.querySelector('.total-coins-container') as HTMLInputElement | null;
+    }
+    if (!this.characterSelectionContainerEl) {
+      this.characterSelectionContainerEl = document.querySelector('#character-selection-container') as HTMLInputElement | null;
+    }
+    if (!this.homeMenuEl) {
+      this.homeMenuEl = document.querySelector('.home-menu') as HTMLInputElement | null;
+    }
+    if (!this.pauseButtonEl) {
+      this.pauseButtonEl = document.querySelector('.pause-button') as HTMLInputElement | null;
+    }
+    if (!this.characterNameEl) {
+      this.characterNameEl = document.querySelector('.character-name') as HTMLInputElement | null;
+    }
+    if (!this.selectCharacterBtnEl) {
+      this.selectCharacterBtnEl = document.getElementById('select-character-btn') as HTMLInputElement | null;
+    }
+    if (!this.characterPriceBtnEl) {
+      this.characterPriceBtnEl = document.getElementById('character-price-button') as HTMLInputElement | null;
+    }
+    if (!this.characterPriceTextEl) {
+      this.characterPriceTextEl = document.getElementById('character-price-text') as HTMLInputElement | null;
+    }
+    if (!this.selectButtonTextEl) {
+      this.selectButtonTextEl = document.getElementById('select-button-text') as HTMLInputElement | null;
+    }
+    if (!this.totalCoinsValueEl) {
+      this.totalCoinsValueEl = document.querySelector('.total-coins') as HTMLInputElement | null;
+    }
+    if (!this.autoSaveLoaderEl) {
+      this.autoSaveLoaderEl = document.querySelector('.auto-save-loader') as HTMLInputElement | null;
+    }
+  }
+
+  private updateCharacterUi() {
+    const current = this.allGameCharacters[this.activeIndexNumber];
+    if (!current) {
+      return;
+    }
+
+    const nextUiKey = [
+      this.activeIndexNumber,
+      current.isLocked,
+      current.isActive,
+      current.name,
+      current.price,
+    ].join('|');
+
+    if (this.lastUiKey === nextUiKey) {
+      return;
+    }
+
+    this.lastUiKey = nextUiKey;
+
+    if (this.characterNameEl) {
+      this.characterNameEl.innerHTML = current.name;
+    }
+
+    if (current.isLocked) {
+      if (this.selectCharacterBtnEl) {
+        this.selectCharacterBtnEl.style.display = 'none';
+      }
+      if (this.characterPriceBtnEl) {
+        this.characterPriceBtnEl.style.display = 'block';
+      }
+      if (this.characterPriceTextEl) {
+        this.characterPriceTextEl.innerHTML = `${current.price}`;
+      }
+      return;
+    }
+
+    if (this.selectCharacterBtnEl) {
+      this.selectCharacterBtnEl.style.display = 'block';
+    }
+    if (this.characterPriceBtnEl) {
+      this.characterPriceBtnEl.style.display = 'none';
+    }
+
+    if (this.selectButtonTextEl) {
+      this.selectButtonTextEl.innerHTML = current.isActive ? 'Selected' : 'Select';
+    }
+  }
+
   async load() {
-    this.woodenCave = await this.fbxLoader.loadAsync('./assets/models/wooden-cave.fbx');
+    this.initDomRefs();
+    this.woodenCave = await loadFbxClone('./assets/models/wooden-cave.fbx');
     this.woodenCave.position.set(0, 0, -500);
     this.woodenCave.scale.set(0.055, 0.055, 0.055);
+    this.woodenCave.updateMatrixWorld(true);
+    this.woodenCave.matrixAutoUpdate = false;
     this.add(this.woodenCave);
 
     (document.querySelector('.loading-percentage') as HTMLInputElement).innerHTML = '50%';
@@ -70,31 +182,31 @@ export default class CharacterSelectionScene extends Scene {
 
     this.allGameCharacters = (JSON.parse(localStorage.getItem('allGameCharacters') !));
 
-    this.xbot = await this.fbxLoader.loadAsync(this.allGameCharacters[0].model);
+    this.xbot = await loadFbxClone(this.allGameCharacters[0].model);
     (document.querySelector('.loading-percentage') as HTMLInputElement).innerHTML = '60%';
     (document.querySelector('#loading-bar') as HTMLProgressElement).value = 60;
 
-    this.jolleen = await this.fbxLoader.loadAsync(this.allGameCharacters[1].model);
+    this.jolleen = await loadFbxClone(this.allGameCharacters[1].model);
 
     (document.querySelector('.loading-percentage') as HTMLInputElement).innerHTML = '70%';
     (document.querySelector('#loading-bar') as HTMLProgressElement).value = 70;
 
-    this.peasantGirl = await this.fbxLoader.loadAsync(this.allGameCharacters[2].model);
+    this.peasantGirl = await loadFbxClone(this.allGameCharacters[2].model);
 
     (document.querySelector('.loading-percentage') as HTMLInputElement).innerHTML = '80%';
     (document.querySelector('#loading-bar') as HTMLProgressElement).value = 80;
 
-    this.xbotAnimation = await this.fbxLoader.loadAsync(this.allGameCharacters[0].danceAnimation);
+    this.xbotAnimation = await loadFbx(this.allGameCharacters[0].danceAnimation);
 
     (document.querySelector('.loading-percentage') as HTMLInputElement).innerHTML = '90%';
     (document.querySelector('#loading-bar') as HTMLProgressElement).value = 90;
-    this.jolleenAnimation = await this.fbxLoader.loadAsync(this.allGameCharacters[1]
+    this.jolleenAnimation = await loadFbx(this.allGameCharacters[1]
       .danceAnimation);
 
     (document.querySelector('.loading-percentage') as HTMLInputElement).innerHTML = '100%';
     (document.querySelector('#loading-bar') as HTMLProgressElement).value = 100;
 
-    this.peasantGirlAnimation = await this.fbxLoader.loadAsync(this.allGameCharacters[2]
+    this.peasantGirlAnimation = await loadFbx(this.allGameCharacters[2]
       .danceAnimation);
 
     this.xbot.visible = false;
@@ -148,8 +260,7 @@ export default class CharacterSelectionScene extends Scene {
   }
 
   async activateCharacter() {
-    const savedPlayerData:IallGameCharacters[] = JSON.parse(localStorage.getItem('allGameCharacters')!);
-    const updatedPlayerData = savedPlayerData.map((playerInfo, index: number) => {
+    const updatedPlayerData = this.allGameCharacters.map((playerInfo, index: number) => {
       if (this.activeIndexNumber === index) {
         return {
           ...playerInfo, isActive: true, price: 0, isLocked: false,
@@ -163,16 +274,20 @@ export default class CharacterSelectionScene extends Scene {
     const token = localStorage.getItem('token');
     if (token) {
       try {
-        (document.querySelector('.auto-save-loader') as HTMLInputElement).style.display = 'block';
+        if (this.autoSaveLoaderEl) {
+          this.autoSaveLoaderEl.style.display = 'block';
+        }
         const response = await fetch('/.netlify/functions/save-characters-and-coins', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             authorization: token,
           },
-          body: JSON.stringify({ characters: JSON.stringify(updatedPlayerData), coins: Number(localStorage.getItem('total-coins')) }),
+          body: JSON.stringify({ characters: JSON.stringify(updatedPlayerData), coins: this.totalCoinsCache }),
         });
-        (document.querySelector('.auto-save-loader') as HTMLInputElement).style.display = 'none';
+        if (this.autoSaveLoaderEl) {
+          this.autoSaveLoaderEl.style.display = 'none';
+        }
         if (response.status === 401) {
           localStorage.removeItem('token');
           if (response.status === 401) {
@@ -187,23 +302,32 @@ export default class CharacterSelectionScene extends Scene {
           }
         }
       } catch (error) {
-        (document.querySelector('.auto-save-loader') as HTMLInputElement).style.display = 'none';
+        if (this.autoSaveLoaderEl) {
+          this.autoSaveLoaderEl.style.display = 'none';
+        }
+      }
+    }
+    this.updateCharacterUi();
+  }
+
+  purchaseCharacter() {
+    if (this.totalCoinsCache >= this.allGameCharacters[this.activeIndexNumber].price) {
+      const remainingCoins = this.totalCoinsCache - Number(this.allGameCharacters[this.activeIndexNumber]
+        .price);
+      this.totalCoinsCache = remainingCoins;
+      localStorage.setItem('total-coins', this.totalCoinsCache.toString());
+      this.activateCharacter();
+      if (this.totalCoinsValueEl) {
+        this.totalCoinsValueEl.innerHTML = `${remainingCoins}`;
       }
     }
   }
 
-  purchaseCharacter() {
-    const totalCoins = Number(localStorage.getItem('total-coins'));
-    if (totalCoins >= this.allGameCharacters[this.activeIndexNumber].price) {
-      const remainingCoins = totalCoins - Number(this.allGameCharacters[this.activeIndexNumber]
-        .price);
-      localStorage.setItem('total-coins', remainingCoins.toString()!);
-      this.activateCharacter();
-      (document.querySelector('.total-coins') as HTMLInputElement).innerHTML = `${remainingCoins}`;
-    }
-  }
-
   initialize() {
+    this.initDomRefs();
+    this.totalCoinsCache = Number(localStorage.getItem('total-coins') || 0);
+    this.allGameCharacters = (JSON.parse(localStorage.getItem('allGameCharacters')!));
+    this.lastUiKey = '';
     this.activeCharacter = this.charactersContainer[this.activeIndexNumber];
     this.activeCharacterAnimation = this.animationsContainer[this.activeIndexNumber];
     this.activeCharacter.scale.set(0.1, 0.1, 0.1);
@@ -230,9 +354,18 @@ export default class CharacterSelectionScene extends Scene {
       this.activateCharacter();
     };
 
-    (document.querySelector('.total-coins-container') as HTMLInputElement).style.display = 'block';
-    (document.querySelector('#character-selection-container') as HTMLInputElement).style.display = 'block';
-    (document.querySelector('.home-menu') as HTMLInputElement).style.display = 'block';
+    if (this.totalCoinsContainerEl) {
+      this.totalCoinsContainerEl.style.display = 'block';
+    }
+    if (this.characterSelectionContainerEl) {
+      this.characterSelectionContainerEl.style.display = 'block';
+    }
+    if (this.homeMenuEl) {
+      this.homeMenuEl.style.display = 'block';
+    }
+    if (this.totalCoinsValueEl) {
+      this.totalCoinsValueEl.innerHTML = `${this.totalCoinsCache}`;
+    }
 
     if (!this.visible) {
       this.visible = true;
@@ -249,36 +382,30 @@ export default class CharacterSelectionScene extends Scene {
       this.animationMixer.update(this.delta);
     }
 
-    (document.querySelector('.home-menu') as HTMLInputElement).style.display = 'block';
-    (document.querySelector('.pause-button') as HTMLInputElement).style.display = 'none';
-    (document.querySelector('#character-selection-container') as HTMLInputElement).style.display = 'block';
-    (document.querySelector('.character-name') as HTMLInputElement).innerHTML = this.allGameCharacters[this.activeIndexNumber].name;
-
-    if (this.allGameCharacters[this.activeIndexNumber].isLocked) {
-      (document.getElementById('select-character-btn') as HTMLInputElement).style.display = 'none';
-      (document.getElementById('character-price-button') as HTMLInputElement).style.display = 'block';
-      (document.getElementById('character-price-text') as HTMLInputElement).innerHTML = `${this.allGameCharacters[this.activeIndexNumber].price}`;
+    if (this.homeMenuEl) {
+      this.homeMenuEl.style.display = 'block';
+    }
+    if (this.pauseButtonEl) {
+      this.pauseButtonEl.style.display = 'none';
+    }
+    if (this.characterSelectionContainerEl) {
+      this.characterSelectionContainerEl.style.display = 'block';
     }
 
-    if (this.allGameCharacters[this.activeIndexNumber].isActive) {
-      (document.getElementById('select-character-btn') as HTMLInputElement).style.display = 'block';
-      (document.getElementById('character-price-button') as HTMLInputElement).style.display = 'none';
-      (document.getElementById('select-button-text') as HTMLInputElement).innerHTML = 'Selected';
-    }
-
-    if (!this.allGameCharacters[this.activeIndexNumber]
-      .isLocked && !this.allGameCharacters[this.activeIndexNumber].isActive) {
-      (document.getElementById('select-character-btn') as HTMLInputElement).style.display = 'block';
-      (document.getElementById('character-price-button') as HTMLInputElement).style.display = 'none';
-      (document.getElementById('select-button-text') as HTMLInputElement).innerText = 'Select';
-    }
+    this.updateCharacterUi();
   }
 
   hide() {
     this.visible = false;
-    (document.querySelector('#character-selection-container') as HTMLInputElement).style.display = 'none';
-    (document.querySelector('.home-menu') as HTMLInputElement).style.display = 'none';
-    (document.querySelector('.total-coins-container') as HTMLInputElement).style.display = 'none';
+    if (this.characterSelectionContainerEl) {
+      this.characterSelectionContainerEl.style.display = 'none';
+    }
+    if (this.homeMenuEl) {
+      this.homeMenuEl.style.display = 'none';
+    }
+    if (this.totalCoinsContainerEl) {
+      this.totalCoinsContainerEl.style.display = 'none';
+    }
     this.clock.stop();
   }
 }

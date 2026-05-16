@@ -3,19 +3,16 @@ import {
   Scene, Object3D, AmbientLight, DirectionalLight, Clock, AnimationMixer, AnimationAction,
 } from 'three';
 
-import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader';
-
 import Toastify from 'toastify-js';
 
 import allCharacters from '../allCharacters';
+import { loadFbx, loadFbxClone } from '../assetCache';
 
 import 'flag-icons';
 
 import { IallGameCharacters } from '../types';
 
 export default class MainMenuScene extends Scene {
-  private fbxLoader = new FBXLoader();
-
   private woodenCave = new Object3D();
 
   private delta = 0;
@@ -50,10 +47,104 @@ export default class MainMenuScene extends Scene {
 
   private activeIndexNumber = 0;
 
+  private highScoreEl: HTMLInputElement | null = null;
+
+  private totalCoinsEl: HTMLInputElement | null = null;
+
+  private usernameEl: HTMLInputElement | null = null;
+
+  private authButtonEl: HTMLInputElement | null = null;
+
+  private signOutButtonEl: HTMLInputElement | null = null;
+
+  private greetingsEl: HTMLInputElement | null = null;
+
+  private scoreBoardButtonEl: HTMLInputElement | null = null;
+
+  private mainMenuButtonsEl: HTMLInputElement | null = null;
+
+  private highScoreContainerEl: HTMLInputElement | null = null;
+
+  private totalCoinsContainerEl: HTMLInputElement | null = null;
+
+  private backupModalEl: HTMLInputElement | null = null;
+
+  private autoSaveLoaderEl: HTMLInputElement | null = null;
+
+  private overwriteOnlineBackupBtnEl: HTMLInputElement | null = null;
+
+  private restoreOnlineBackupBtnEl: HTMLInputElement | null = null;
+
+  private highScoreCache = 0;
+
+  private totalCoinsCache = 0;
+
+  private initDomRefs() {
+    if (!this.highScoreEl) {
+      this.highScoreEl = document.querySelector('.high-score') as HTMLInputElement | null;
+    }
+    if (!this.totalCoinsEl) {
+      this.totalCoinsEl = document.querySelector('.total-coins') as HTMLInputElement | null;
+    }
+    if (!this.usernameEl) {
+      this.usernameEl = document.querySelector('#username') as HTMLInputElement | null;
+    }
+    if (!this.authButtonEl) {
+      this.authButtonEl = document.querySelector('.auth-button') as HTMLInputElement | null;
+    }
+    if (!this.signOutButtonEl) {
+      this.signOutButtonEl = document.querySelector('#sign-out-button') as HTMLInputElement | null;
+    }
+    if (!this.greetingsEl) {
+      this.greetingsEl = document.querySelector('#greetings') as HTMLInputElement | null;
+    }
+    if (!this.scoreBoardButtonEl) {
+      this.scoreBoardButtonEl = document.querySelector('#score-board-button') as HTMLInputElement | null;
+    }
+    if (!this.mainMenuButtonsEl) {
+      this.mainMenuButtonsEl = document.querySelector('#main-menu-buttons') as HTMLInputElement | null;
+    }
+    if (!this.highScoreContainerEl) {
+      this.highScoreContainerEl = document.querySelector('.high-score-container') as HTMLInputElement | null;
+    }
+    if (!this.totalCoinsContainerEl) {
+      this.totalCoinsContainerEl = document.querySelector('.total-coins-container') as HTMLInputElement | null;
+    }
+    if (!this.backupModalEl) {
+      this.backupModalEl = document.querySelector('#backup-modal') as HTMLInputElement | null;
+    }
+    if (!this.autoSaveLoaderEl) {
+      this.autoSaveLoaderEl = document.querySelector('.auto-save-loader') as HTMLInputElement | null;
+    }
+    if (!this.overwriteOnlineBackupBtnEl) {
+      this.overwriteOnlineBackupBtnEl = document.querySelector('#overwrite-online-backup-btn') as HTMLInputElement | null;
+    }
+    if (!this.restoreOnlineBackupBtnEl) {
+      this.restoreOnlineBackupBtnEl = document.querySelector('#restore-online-backup-btn') as HTMLInputElement | null;
+    }
+  }
+
+  private syncLocalCaches() {
+    this.highScoreCache = Number(localStorage.getItem('high-score') || 0);
+    this.totalCoinsCache = Number(localStorage.getItem('total-coins') || 0);
+  }
+
+  private renderLocalStats() {
+    if (this.highScoreEl) {
+      this.highScoreEl.innerHTML = this.highScoreCache.toString();
+    }
+    if (this.totalCoinsEl) {
+      this.totalCoinsEl.innerHTML = this.totalCoinsCache.toString();
+    }
+  }
+
   async load() {
-    this.woodenCave = await this.fbxLoader.loadAsync('./assets/models/wooden-cave.fbx');
+    this.initDomRefs();
+    this.woodenCave = await loadFbxClone('./assets/models/wooden-cave.fbx');
     this.woodenCave.position.set(0, 0, -500);
     this.woodenCave.scale.set(0.055, 0.055, 0.055);
+    this.woodenCave.updateMatrixWorld(true);
+    this.woodenCave.matrixAutoUpdate = false;
     this.add(this.woodenCave);
 
     (document.querySelector('.loading-percentage') as HTMLInputElement).innerHTML = '27%';
@@ -73,26 +164,23 @@ export default class MainMenuScene extends Scene {
 
     this.allGameCharacters = (JSON.parse(localStorage.getItem('allGameCharacters')!));
 
-    this.xbot = await this.fbxLoader.loadAsync(this.allGameCharacters[0].model);
-    this.jolleen = await this.fbxLoader.loadAsync(this.allGameCharacters[1].model);
-    this.peasantGirl = await this.fbxLoader.loadAsync(this.allGameCharacters[2].model);
+    this.xbot = await loadFbxClone(this.allGameCharacters[0].model);
+    this.jolleen = await loadFbxClone(this.allGameCharacters[1].model);
+    this.peasantGirl = await loadFbxClone(this.allGameCharacters[2].model);
 
     (document.querySelector('.loading-percentage') as HTMLInputElement).innerHTML = '32%';
     (document.querySelector('#loading-bar') as HTMLProgressElement).value = 32;
 
-    this.xbotAnimation = await this.fbxLoader
-      .loadAsync(this.allGameCharacters[0].danceAnimation);
+    this.xbotAnimation = await loadFbx(this.allGameCharacters[0].danceAnimation);
 
     (document.querySelector('.loading-percentage') as HTMLInputElement).innerHTML = '34%';
     (document.querySelector('#loading-bar') as HTMLProgressElement).value = 34;
 
-    this.jolleenAnimation = await this.fbxLoader
-      .loadAsync(this.allGameCharacters[1].danceAnimation);
+    this.jolleenAnimation = await loadFbx(this.allGameCharacters[1].danceAnimation);
 
     (document.querySelector('.loading-percentage') as HTMLInputElement).innerHTML = '39%';
     (document.querySelector('#loading-bar') as HTMLProgressElement).value = 39;
-    this.peasantGirlAnimation = await this.fbxLoader
-      .loadAsync(this.allGameCharacters[2].danceAnimation);
+    this.peasantGirlAnimation = await loadFbx(this.allGameCharacters[2].danceAnimation);
 
     (document.querySelector('.loading-percentage') as HTMLInputElement).innerHTML = '42%';
     (document.querySelector('#loading-bar') as HTMLProgressElement).value = 42;
@@ -138,26 +226,35 @@ export default class MainMenuScene extends Scene {
   }
 
   private restoreOnlineBackup(scores:number, coins:number, characters:string) {
-    localStorage.setItem('high-score', String(scores));
-    localStorage.setItem('total-coins', String(coins));
+    this.highScoreCache = Number(scores);
+    this.totalCoinsCache = Number(coins);
+    localStorage.setItem('high-score', this.highScoreCache.toString());
+    localStorage.setItem('total-coins', this.totalCoinsCache.toString());
     localStorage.setItem('allGameCharacters', characters);
     this.allGameCharacters = (JSON.parse(localStorage.getItem('allGameCharacters')!));
-    (document.querySelector('#backup-modal') as HTMLInputElement).style.display = 'none';
-    (document.querySelector('.high-score') as HTMLInputElement).innerHTML = JSON.parse(localStorage.getItem('high-score')!);
-    (document.querySelector('.total-coins') as HTMLInputElement).innerHTML = JSON.parse(localStorage.getItem('total-coins')!);
+    if (this.backupModalEl) {
+      this.backupModalEl.style.display = 'none';
+    }
+    this.renderLocalStats();
   }
 
   private async overwriteOnlineBackup() {
-    const scores = (JSON.parse(localStorage.getItem('high-score')!));
-    const coins = (JSON.parse(localStorage.getItem('total-coins')!));
+    const scores = this.highScoreCache;
+    const coins = this.totalCoinsCache;
     const characters = JSON.stringify(this.allGameCharacters);
     const token = localStorage.getItem('token');
 
     if (token) {
       try {
-        (document.querySelector('#overwrite-online-backup-btn') as HTMLInputElement).disabled = true;
-        (document.querySelector('#restore-online-backup-btn') as HTMLInputElement).disabled = true;
-        (document.querySelector('.auto-save-loader') as HTMLInputElement).style.display = 'block';
+        if (this.overwriteOnlineBackupBtnEl) {
+          this.overwriteOnlineBackupBtnEl.disabled = true;
+        }
+        if (this.restoreOnlineBackupBtnEl) {
+          this.restoreOnlineBackupBtnEl.disabled = true;
+        }
+        if (this.autoSaveLoaderEl) {
+          this.autoSaveLoaderEl.style.display = 'block';
+        }
         const response = await fetch('/.netlify/functions/overwrite-game-data', {
           method: 'POST',
           headers: {
@@ -166,12 +263,19 @@ export default class MainMenuScene extends Scene {
           },
           body: JSON.stringify({ scores, coins, characters }),
         });
-        (document.querySelector('.auto-save-loader') as HTMLInputElement).style.display = 'none';
-        (document.querySelector('#backup-modal') as HTMLInputElement).style.display = 'none';
-        (document.querySelector('.high-score') as HTMLInputElement).innerHTML = JSON.parse(localStorage.getItem('high-score')!);
-        (document.querySelector('.total-coins') as HTMLInputElement).innerHTML = JSON.parse(localStorage.getItem('total-coins')!);
-        (document.querySelector('#overwrite-online-backup-btn') as HTMLInputElement).disabled = false;
-        (document.querySelector('#restore-online-backup-btn') as HTMLInputElement).disabled = false;
+        if (this.autoSaveLoaderEl) {
+          this.autoSaveLoaderEl.style.display = 'none';
+        }
+        if (this.backupModalEl) {
+          this.backupModalEl.style.display = 'none';
+        }
+        this.renderLocalStats();
+        if (this.overwriteOnlineBackupBtnEl) {
+          this.overwriteOnlineBackupBtnEl.disabled = false;
+        }
+        if (this.restoreOnlineBackupBtnEl) {
+          this.restoreOnlineBackupBtnEl.disabled = false;
+        }
         if (response.status === 401) {
           localStorage.removeItem('token');
           if (response.status === 401) {
@@ -183,15 +287,27 @@ export default class MainMenuScene extends Scene {
               position: 'center',
               stopOnFocus: true,
             }).showToast();
-            (document.querySelector('#overwrite-online-backup-btn') as HTMLInputElement).disabled = false;
-            (document.querySelector('#restore-online-backup-btn') as HTMLInputElement).disabled = false;
+            if (this.overwriteOnlineBackupBtnEl) {
+              this.overwriteOnlineBackupBtnEl.disabled = false;
+            }
+            if (this.restoreOnlineBackupBtnEl) {
+              this.restoreOnlineBackupBtnEl.disabled = false;
+            }
           }
         }
       } catch (error) {
-        (document.querySelector('.auto-save-loader') as HTMLInputElement).style.display = 'none';
-        (document.querySelector('#backup-modal') as HTMLInputElement).style.display = 'none';
-        (document.querySelector('#overwrite-online-backup-btn') as HTMLInputElement).disabled = false;
-        (document.querySelector('#restore-online-backup-btn') as HTMLInputElement).disabled = false;
+        if (this.autoSaveLoaderEl) {
+          this.autoSaveLoaderEl.style.display = 'none';
+        }
+        if (this.backupModalEl) {
+          this.backupModalEl.style.display = 'none';
+        }
+        if (this.overwriteOnlineBackupBtnEl) {
+          this.overwriteOnlineBackupBtnEl.disabled = false;
+        }
+        if (this.restoreOnlineBackupBtnEl) {
+          this.restoreOnlineBackupBtnEl.disabled = false;
+        }
       }
     }
   }
@@ -231,14 +347,18 @@ export default class MainMenuScene extends Scene {
           position: 'center',
           stopOnFocus: true,
         }).showToast();
-        if (scores !== Number(JSON.parse(localStorage.getItem('high-score')!))
-        || coins !== Number(JSON.parse(localStorage.getItem('total-coins')!))
+        if (scores !== this.highScoreCache
+        || coins !== this.totalCoinsCache
            || characters !== JSON.stringify(this.allGameCharacters)) {
-          (document.querySelector('#backup-modal') as HTMLInputElement).style.display = 'block';
+          if (this.backupModalEl) {
+            this.backupModalEl.style.display = 'block';
+          }
         }
-        (document.querySelector('#restore-online-backup-btn') as HTMLInputElement).onclick = () => {
+        if (this.restoreOnlineBackupBtnEl) {
+          this.restoreOnlineBackupBtnEl.onclick = () => {
           this.restoreOnlineBackup(scores, coins, characters);
-        };
+          };
+        }
       } else {
         Toastify({
           text: `${message}`,
@@ -362,16 +482,30 @@ export default class MainMenuScene extends Scene {
   };
 
   private loadLoginScreen() {
-    (document.querySelector('#sign-out-button') as HTMLInputElement).style.display = 'block';
-    (document.querySelector('#greetings') as HTMLInputElement).style.display = 'block';
-    (document.querySelector('.auth-button') as HTMLInputElement).style.display = 'none';
-    (document.querySelector('#username') as HTMLInputElement).innerHTML = localStorage.getItem('username')!;
+    if (this.signOutButtonEl) {
+      this.signOutButtonEl.style.display = 'block';
+    }
+    if (this.greetingsEl) {
+      this.greetingsEl.style.display = 'block';
+    }
+    if (this.authButtonEl) {
+      this.authButtonEl.style.display = 'none';
+    }
+    if (this.usernameEl) {
+      this.usernameEl.innerHTML = localStorage.getItem('username')!;
+    }
   }
 
   private loadLogoutScreen() {
-    (document.querySelector('#sign-out-button') as HTMLInputElement).style.display = 'none';
-    (document.querySelector('#greetings') as HTMLInputElement).style.display = 'none';
-    (document.querySelector('.auth-button') as HTMLInputElement).style.display = 'block';
+    if (this.signOutButtonEl) {
+      this.signOutButtonEl.style.display = 'none';
+    }
+    if (this.greetingsEl) {
+      this.greetingsEl.style.display = 'none';
+    }
+    if (this.authButtonEl) {
+      this.authButtonEl.style.display = 'block';
+    }
   }
 
   private async fetchHighScores() {
@@ -436,28 +570,43 @@ export default class MainMenuScene extends Scene {
   }
 
   initialize() {
-    (document.querySelector('.auth-button') as HTMLInputElement).style.display = 'block';
+    this.initDomRefs();
+    this.syncLocalCaches();
+    this.renderLocalStats();
 
-    (document.querySelector('#overwrite-online-backup-btn') as HTMLInputElement).onclick = () => {
-      this.overwriteOnlineBackup();
-    };
+    if (this.authButtonEl) {
+      this.authButtonEl.style.display = 'block';
+    }
+
+    if (this.overwriteOnlineBackupBtnEl) {
+      this.overwriteOnlineBackupBtnEl.onclick = () => {
+        this.overwriteOnlineBackup();
+      };
+    }
 
     const token = localStorage.getItem('token');
     if (token) {
       this.loadLoginScreen();
-      (document.querySelector('#score-board-button') as HTMLInputElement).style.display = 'none';
+      if (this.scoreBoardButtonEl) {
+        this.scoreBoardButtonEl.style.display = 'none';
+      }
     }
 
-    (document.querySelector('#main-menu-buttons') as HTMLInputElement).style.display = 'block';
-    (document.querySelector('.high-score-container') as HTMLInputElement).style.display = 'block';
-    (document.querySelector('.total-coins-container') as HTMLInputElement).style.display = 'block';
+    if (this.mainMenuButtonsEl) {
+      this.mainMenuButtonsEl.style.display = 'block';
+    }
+    if (this.highScoreContainerEl) {
+      this.highScoreContainerEl.style.display = 'block';
+    }
+    if (this.totalCoinsContainerEl) {
+      this.totalCoinsContainerEl.style.display = 'block';
+    }
 
-    (document.querySelector('.high-score') as HTMLInputElement).innerHTML = JSON.parse(localStorage.getItem('high-score')!) || 0;
-    (document.querySelector('.total-coins') as HTMLInputElement).innerHTML = JSON.parse(localStorage.getItem('total-coins')!) || 0;
-
-    (document.querySelector('.auth-button') as HTMLInputElement).onclick = () => {
-      this.displaySignUpForm();
-    };
+    if (this.authButtonEl) {
+      this.authButtonEl.onclick = () => {
+        this.displaySignUpForm();
+      };
+    }
 
     const aboutButton = document.querySelector('#about-button') as HTMLButtonElement | null;
     if (aboutButton) {
@@ -480,7 +629,9 @@ export default class MainMenuScene extends Scene {
     if (!this.clock.running) {
       this.clock.start();
     }
-    (document.querySelector('#score-board-button') as HTMLInputElement).style.display = 'block';
+    if (this.scoreBoardButtonEl) {
+      this.scoreBoardButtonEl.style.display = 'block';
+    }
     this.allGameCharacters = (JSON.parse(localStorage.getItem('allGameCharacters')!));
 
     this.activeIndexNumber = this.allGameCharacters
@@ -502,18 +653,22 @@ export default class MainMenuScene extends Scene {
     (document.querySelector('#close-signin-form') as HTMLInputElement).onclick = () => {
       this.closeSignInForm();
     };
-    (document.querySelector('#sign-out-button') as HTMLInputElement).onclick = () => {
-      this.logoutUser();
-    };
+    if (this.signOutButtonEl) {
+      this.signOutButtonEl.onclick = () => {
+        this.logoutUser();
+      };
+    }
     (document.querySelector('#sign-in-button') as HTMLInputElement).onclick = () => {
       this.displaySignInForm();
     };
     (document.querySelector('#sign-up-button') as HTMLInputElement).onclick = () => {
       this.displaySignUpForm();
     };
-    (document.querySelector('#score-board-button') as HTMLInputElement).onclick = () => {
-      this.fetchHighScores();
-    };
+    if (this.scoreBoardButtonEl) {
+      this.scoreBoardButtonEl.onclick = () => {
+        this.fetchHighScores();
+      };
+    }
     (document.querySelector('#close-highscores-modal') as HTMLInputElement).onclick = () => {
       this.closeHighScoreModal();
     };
@@ -535,13 +690,27 @@ export default class MainMenuScene extends Scene {
   hide() {
     this.visible = false;
     this.clock.stop();
-    (document.querySelector('#main-menu-buttons') as HTMLInputElement).style.display = 'none';
-    (document.querySelector('.high-score-container') as HTMLInputElement).style.display = 'none';
-    (document.querySelector('.total-coins-container') as HTMLInputElement).style.display = 'none';
+    if (this.mainMenuButtonsEl) {
+      this.mainMenuButtonsEl.style.display = 'none';
+    }
+    if (this.highScoreContainerEl) {
+      this.highScoreContainerEl.style.display = 'none';
+    }
+    if (this.totalCoinsContainerEl) {
+      this.totalCoinsContainerEl.style.display = 'none';
+    }
     this.activeCharacter.visible = false;
-    (document.querySelector('.auth-button') as HTMLInputElement).style.display = 'none';
-    (document.querySelector('#score-board-button') as HTMLInputElement).style.display = 'none';
-    (document.querySelector('#sign-out-button') as HTMLInputElement).style.display = 'none';
-    (document.querySelector('#greetings') as HTMLInputElement).style.display = 'none';
+    if (this.authButtonEl) {
+      this.authButtonEl.style.display = 'none';
+    }
+    if (this.scoreBoardButtonEl) {
+      this.scoreBoardButtonEl.style.display = 'none';
+    }
+    if (this.signOutButtonEl) {
+      this.signOutButtonEl.style.display = 'none';
+    }
+    if (this.greetingsEl) {
+      this.greetingsEl.style.display = 'none';
+    }
   }
 }

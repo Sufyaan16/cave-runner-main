@@ -52,7 +52,12 @@ const renderer = new WebGLRenderer({
   precision: 'mediump',
 });
 
-renderer.setSize(width, height);
+const applyRendererSize = () => {
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+};
+
+applyRendererSize();
 
 let currentScene:MainMenuScene | RunningScene | CharacterSelectionScene;
 
@@ -62,7 +67,7 @@ function onWindowResize() {
   mainCamera.aspect = window.innerWidth / window.innerHeight;
   mainCamera.updateProjectionMatrix();
 
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  applyRendererSize();
 }
 
 window.addEventListener('resize', onWindowResize);
